@@ -1,7 +1,5 @@
 package eiruna.mobs.love.darkness;
 
-import java.util.Dictionary;
-
 public class GlobalStatistics {
     private static int mobsThatReceivedGoal = 0;
     private static int lightSourcesBroken = 0;
@@ -45,6 +43,9 @@ public class GlobalStatistics {
     }
 
     public static void log() {
+        if(nothingToReport()) {
+            return;
+        }
         MobsLoveDarkness.LOGGER.info("During the last 60 seconds ({} ticks):", 20 * 60);
         if(mobsThatReceivedGoal == 1){
             MobsLoveDarkness.LOGGER.info("{} mob received the light source targeting goal", mobsThatReceivedGoal);
@@ -108,5 +109,17 @@ public class GlobalStatistics {
         attemptsThatTookTooLong = 0;
         startedTargeting = 0;
         noLineOfSight = 0;
+    }
+
+    private static boolean nothingToReport() {
+        return
+            mobsThatReceivedGoal == 0 &&
+            lightSourcesBroken == 0 &&
+            unbreakableLightSourcesEncountered == 0 &&
+            cancelledBreaking == 0 &&
+            attemptedBreaking == 0 &&
+            attemptsThatTookTooLong == 0 &&
+            startedTargeting == 0 &&
+            noLineOfSight == 0;
     }
 }
