@@ -17,7 +17,6 @@ public class ModEntityEvents {
 
             Identifier entityId = Registries.ENTITY_TYPE.getId(entity.getType());
             String mobType = mob.getType().toString();
-            MobsLoveDarkness.LOGGER.debug("Loaded entity of type {}", mobType);
 
             StatusEffectInstance glow = mob.getStatusEffect(StatusEffects.GLOWING);
             if (glow != null && glow.getAmplifier() == DestroyLightSourceGoal.FIXATION_GLOW_AMPLIFIER) {

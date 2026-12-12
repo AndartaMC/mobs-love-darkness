@@ -17,6 +17,10 @@ public class MobsLoveDarkness implements ModInitializer {
 		LOGGER.debug("Hello from " + MOD_ID + ".");
 		LOGGER.debug("Initializing config file.");
 		LightSourceDestroyerConfig config = LightSourceDestroyerConfig.load();
+		if(config.EnableDebugLogs) {
+			LOGGER.logDebugAsInfo();
+			LOGGER.debug("Debug logs enabled for " + MOD_ID + ".");
+		}
 		LOGGER.debug("Configs loaded. Registering mob events.");
 		ModEntityEvents.register(config);
 		LOGGER.info("Initialization completed.");

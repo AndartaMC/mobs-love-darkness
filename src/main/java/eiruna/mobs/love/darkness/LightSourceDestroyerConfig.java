@@ -21,35 +21,27 @@ public class LightSourceDestroyerConfig {
     @Comment("""
             
             How far away from mob to search for light sources.
-            Performance warning: search cost scales cubically with radius.
-            Radius 16 is negligible, 32 is minor, 64 is noticeable, 128 is severe unless
-            LightFixationEligibilityChancePerMobType values are kept very low (under 0.01).
-            Large radii are intentionally supported but require proportionally rare mob eligibility.
+            Increasing this value does not increase the area that is searched per attempt,
+            it increases the maximum distance away from the mob the search will happen.
+            The search will select a random position within this distance with closer points being chosen more often.
+            If it seems like mobs are not targeting nearby light sources then reducing this max distance will limit the search area,
+            making mobs respond faster to nearby lights.
             Min: 1 Max: 128 Default: 16
             """)
     public int LightSourceSearchRadius = 16;
 
     @Comment("""
             
-            Vertical block radius to search for light sources.
-            Keeping this low prevents mobs targeting unreachable underground lights.
-            Min: 1 Max: 128 Default: 4
-            """)
-    public int LightSourceSearchRadiusVertical = 4;
-
-    @Comment("""
-            
             How many ticks it takes to break a light source.
             Must be smaller than LightFixationMaxGoalTicks.
-            Min: 1 Max: 1200 Default: 20
+            Min: 1 Max: 1200 Default: 60
             """)
-    public int LightSourceBreakTimeTicks = 20;
+    public int LightSourceBreakTimeTicks = 60;
 
     @Comment("""
             
-            Chance per search attempt that a mob with the light fixation goal will fixate on a nearby light source.
-            Note: searches occur at most once per second rather than every tick, so this is effectively
-            a chance-per-second rather than a chance-per-tick.
+            Chance per search window (about once per second) that this mob will perform a light-source search.
+            When the search radius is larger than 12, only one random nearby subregion is sampled, so a missed search does not mean no light sources exist in range.
             Min: 0.0 Max: 1.0 Default: 0.05
             """)
     public double LightFixationChance = 0.05;
@@ -95,9 +87,17 @@ public class LightSourceDestroyerConfig {
     @Comment("""
             
             Should fixated mobs glow? Makes them easier to identify.
+            Allowed values: true/false Default: false
+            """)
+    public boolean EnableLightFixationGlowEffect = false;
+
+    @Comment("""
+            
+            Do mobs need to be able to see the light source to be able to start targeting it?
+            Bird navigators like phantoms skip this check because their line of sight calculations are awkward.
             Allowed values: true/false Default: true
             """)
-    public boolean EnableLightFixationGlowEffect = true;
+    public boolean RequireLineOfSight = true;
 
     @Comment("""
             
@@ -136,9 +136,9 @@ public class LightSourceDestroyerConfig {
     @Comment("""
             
             Chance per mob type to receive the light fixation goal on spawn.
-            Performance warning: each mob with the goal searches for light sources periodically.
-            Keep total eligible mobs under ~10-20 for default settings.
-            If using large search radii, keep eligibility chances proportionally lower.
+            Each eligible mob does a small sampled search about once per second (staggered).
+            Cost is capped per attempt, but very large numbers of eligible mobs in loaded chunks can still add overhead.
+            If needed, lower eligibility chances to improve performance.
             Format: { "namespace:mob_id": chance }
             """)
     public Map<String, Double> LightFixationEligibilityChancePerMobType = new LinkedHashMap<>(Map.of(
@@ -148,6 +148,13 @@ public class LightSourceDestroyerConfig {
             "minecraft:zombified_piglin", 0.05,
             "minecraft:phantom", 0.75
     ));
+
+    @Comment("""
+            
+            Enable some additional logging.
+            Allowed values: true/false Default: false
+            """)
+    public boolean EnableDebugLogs = false;
 
     // --- Derived sets, built once at load time ---
     public transient Set<Identifier> TargetableLightSourcesSet;
@@ -212,7 +219,6 @@ public class LightSourceDestroyerConfig {
 
     private void validate() {
         LightSourceSearchRadius = clampInt("LightSourceSearchRadius", LightSourceSearchRadius, 1, 128);
-        LightSourceSearchRadiusVertical = clampInt("LightSourceSearchRadiusVertical", LightSourceSearchRadiusVertical, 1, 128);
         LightSourceBreakTimeTicks = clampInt("LightSourceBreakTimeTicks", LightSourceBreakTimeTicks, 1, 1200);
         LightFixationCooldownTicks = clampInt("LightFixationCooldownTicks", LightFixationCooldownTicks, 0, 72000);
         LightFixationGoalPriority = clampInt("LightFixationGoalPriority", LightFixationGoalPriority, 1, 10);

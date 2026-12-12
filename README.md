@@ -2,11 +2,11 @@
 
 <img src="src/main/resources/assets/mobs-love-darkness/icon.png" width="256"/>
 
-A Fabric mod for Minecraft 1.20.1, 1.21.1 and 1.21.11 that gives certain mobs a chance to fixate on and destroy nearby light sources, creating dangerous dark zones and rewarding players who pay attention.
+A mod that gives certain mobs a chance to fixate on and destroy nearby light sources, creating dangerous dark zones and rewarding players who pay attention.
 
 ## What it does
 
-Some mobs will occasionally lock onto nearby torches, lanterns, and campfires and attempt to destroy them. A fixated mob glows and emits soul fire particles, giving an observant player a chance to react before their lighting is gone. Once the mob reaches the light source it breaks it, playing a distinctive sound and returning to normal behavior in the newly created darkness.
+Some mobs will occasionally lock onto nearby torches, lanterns, and campfires and attempt to destroy them. A fixated mob can be configured to glow and emit soul fire particles, giving an observant player a chance to react before their lighting is gone. Once the mob reaches the light source it breaks it, playing a distinctive sound and returning to normal behavior in the newly created darkness.
 
 Phantoms may occasionally destroy exposed torches during their swooping attacks, making open-air lighting somewhat vulnerable at night — but their erratic flight means covered lighting remains relatively safe.
 
@@ -20,6 +20,7 @@ Everything is highly configurable.
 - Optional glowing effect on fixated mobs for player readability
 - Optional soul fire particle trail while fixating
 - Optional distinctive sounds on fixation start and light source destruction
+- Optional line-of-sight requirement for targeting to occur
 - Unreachable targets are blacklisted per-mob to prevent stuck behavior
 - Block protection mod compatible — protected blocks are detected and blacklisted gracefully
 - All behavior is server-side only, no client installation required for multiplayer
@@ -47,39 +48,30 @@ The following blocks are targeted by default:
 
 The config file is generated at `config/mobs-love-darkness.json5` on first launch. All fields include descriptions and valid ranges directly in the file.
 
-| Config | Default | Description |
-|---|---|---|
-| `LightSourceSearchRadius` | 16 | Block radius to search for light sources. Range: 1–128 |
-| `LightSourceSearchRadiusVertical` | 4 | Vertical block radius to search for light sources. Range: 1–128 |
-| `LightSourceBreakTimeTicks` | 20 | Ticks to break a light source (20 ticks = 1 second). Range: 1–1200 |
-| `LightFixationChance` | 0.05 | Chance per second that an eligible mob fixates on a nearby light source. Range: 0.0–1.0 |
-| `LightFixationSpeedMultiplier` | 0.85 | Movement speed multiplier while fixating (1.0 = normal speed). Range: 0.1–10.0 |
-| `LightFixationCooldownTicks` | 200 | Ticks before a mob can fixate again after destroying a light source. Range: 0–72000 |
-| `LightFixationMaxGoalTicks` | 600 | Maximum ticks spent on a single fixation attempt before giving up. Range: 100–72000 |
-| `LightFixationGoalPriority` | 3 | Goal priority (lower = higher priority, vanilla zombie attack = 2). Range: 1–10 |
-| `EnableParticles` | true | Soul fire particle trail on fixated mobs |
-| `EnableSounds` | true | Sounds on fixation start and light source destruction |
-| `EnableLightFixationGlowEffect` | true | Glowing outline on fixated mobs |
-| `TargetableLightSources` | see above | List of block IDs to target, including modded blocks |
-| `LightFixationEligibilityChancePerMobType` | see above | Per-mob-type chance to receive the goal on spawn |
+| Config                                     | Default   | Description                                                                               |
+|--------------------------------------------|-----------|-------------------------------------------------------------------------------------------|
+| `LightSourceSearchRadius`                  | 16        | Block radius to search for light sources. Range: 1–128                                    |
+| `LightSourceBreakTimeTicks`                | 60        | Ticks to break a light source (20 ticks = 1 second). Range: 1–1200                        |
+| `LightFixationChance`                      | 0.05      | Chance per second that an eligible mob searches for a nearby light source. Range: 0.0–1.0 |
+| `LightFixationSpeedMultiplier`             | 0.85      | Movement speed multiplier while fixating (1.0 = normal speed). Range: 0.1–10.0            |
+| `LightFixationCooldownTicks`               | 200       | Ticks before a mob can fixate again after destroying a light source. Range: 0–72000       |
+| `LightFixationMaxGoalTicks`                | 600       | Maximum ticks spent on a single fixation attempt before giving up. Range: 100–72000       |
+| `LightFixationGoalPriority`                | 3         | Goal priority (lower = higher priority, vanilla zombie attack = 2). Range: 1–10           |
+| `EnableParticles`                          | true      | Soul fire particle trail on fixated mobs                                                  |
+| `EnableSounds`                             | true      | Sounds on fixation start and light source destruction                                     |
+| `RequireLineOfSight`                       | true      | Line of sight required for light source targeting                                         |
+| `EnableLightFixationGlowEffect`            | false     | Glowing outline on fixated mobs                                                           |
+| `TargetableLightSources`                   | see above | List of block IDs to target, including modded blocks                                      |
+| `LightFixationEligibilityChancePerMobType` | see above | Per-mob-type chance to receive the goal on spawn                                          |
+| `EnableDebugLogs`                          | false     | Enable additional logging                                                                 |
 
 ## Performance guidance
 
-Search cost scales cubically with radius — a radius of 128 checks ~500x more 
-blocks than a radius of 16. Balance search radius against mob eligibility:
+Search cost is kept low by searching a random area within the configured search distance. Closer areas get searched~~~~ more often.
 
-| Search radius | Recommended max eligible mobs |
-|---|---|
-| 16 (default) | ~50 |
-| 32 | ~20 |
-| 64 | ~5 |
-| 128 | ~1-2 |
+The size of the area that gets search every second is small enough that performance should only be affected if there is a massive amount of mobs searching at the same time.
 
-`LightSourceSearchRadiusVertical` (default: 4) also contributes to search cost. 
-Increasing it significantly will reduce performance — keep it low unless your 
-use case specifically requires searching underground.
-
-These are rough guidelines. Actual impact depends on hardware and other mods.
+This means that increasing the search area does not decrease performance, but adding more eligible mobs potentially does.
 
 ### Adding modded mobs and blocks
 
