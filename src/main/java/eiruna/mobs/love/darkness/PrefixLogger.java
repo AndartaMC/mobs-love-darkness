@@ -6,10 +6,15 @@ public class PrefixLogger
 {
     private final Logger logger;
     private final String prefix;
+    private boolean logDebugAsInfo;
 
     public PrefixLogger(Logger logger, String prefix){
         this.logger = logger;
         this.prefix = prefix;
+    }
+
+    public void logDebugAsInfo() {
+        this.logDebugAsInfo = true;
     }
 	
 	public void info(String message, Object... arguments){
@@ -17,7 +22,12 @@ public class PrefixLogger
 	}
 
     public void debug(String message, Object... arguments){
-		logger.debug(prefix + message, arguments);
+        if(logDebugAsInfo) {
+            logger.info(prefix + message, arguments);
+        }
+		else {
+            logger.debug(prefix + message, arguments);
+        }
 	}
 
     public void warn(String message, Object... arguments){

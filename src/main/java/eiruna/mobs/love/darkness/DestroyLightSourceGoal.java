@@ -14,7 +14,11 @@ import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
 import net.minecraft.state.property.Properties;
 import net.minecraft.util.Hand;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.RaycastContext;
 import net.minecraft.world.World;
 import net.minecraft.world.rule.GameRules;
 
@@ -56,6 +60,9 @@ public class DestroyLightSourceGoal extends Goal {
             this.setControls(EnumSet.of(Goal.Control.LOOK)); // only block looking for flyers
         }
 
+        //add some randomness to the first fixation in case lots of mobs spawn at once
+        fixationCooldown = mob.getRandom().nextBetween(0, config.LightFixationCooldownTicks);
+
         MobsLoveDarkness.LOGGER.debug("{} Initialized new DestroyLightSourceGoal", mobType);
     }
 
@@ -85,6 +92,11 @@ public class DestroyLightSourceGoal extends Goal {
 
         if (targetLightSource == null) {
             MobsLoveDarkness.LOGGER.debug("{} found no nearby light sources.", mobType);
+            return false;
+        }
+
+        if(!hasLineOfSight(targetLightSource)) {
+            MobsLoveDarkness.LOGGER.debug("{} the light source at x={} y={} z={} was not in the mobs line of sight.", mobType, targetLightSource.getX(), targetLightSource.getY(), targetLightSource.getZ());
             return false;
         }
 
@@ -215,6 +227,26 @@ public class DestroyLightSourceGoal extends Goal {
         }
 
         return true;
+    }
+
+    private boolean hasLineOfSight(BlockPos targetPos) {
+        //Those bird navigators need all the help they can get
+        //Since birds are constantly shifting line of sight rather erratically this check won't mean much to them.
+        if(!config.RequireLineOfSight || isBirdNavigator) {
+            return true;
+        }
+        Vec3d from = mob.getCameraPosVec(1.0F);
+        Vec3d to = Vec3d.ofCenter(targetPos);
+        BlockHitResult hit = world.raycast(new RaycastContext(
+                from, to,
+                RaycastContext.ShapeType.COLLIDER,
+                RaycastContext.FluidHandling.NONE,
+                mob
+        ));
+        boolean visible = hit.getType() == HitResult.Type.MISS
+                || hit.getBlockPos().equals(targetPos);
+
+        return visible;
     }
 
     private void resetFixation(){
@@ -398,7 +430,7 @@ public class DestroyLightSourceGoal extends Goal {
         if (currentTick < nextSearchTick) {
             return false;
         }
-        nextSearchTick = currentTick + SEARCH_INTERVAL_TICKS;
+        nextSearchTick = currentTick + (SEARCH_INTERVAL_TICKS / 2) + mob.getRandom().nextBetween(0, SEARCH_INTERVAL_TICKS - 1);
         return true;
     }
 }
