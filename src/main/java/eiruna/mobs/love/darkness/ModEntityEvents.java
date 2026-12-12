@@ -33,7 +33,8 @@ public class ModEntityEvents {
                     config.LightFixationGoalPriority, // priority — lower = higher priority
                     new DestroyLightSourceGoal(mob, config)
             );
-            MobsLoveDarkness.LOGGER.info("{} got DestroyLightSourceGoal.", mobType);
+            MobsLoveDarkness.LOGGER.debug("{} got DestroyLightSourceGoal.", mobType);
+            GlobalStatistics.mobReceivedGoal();
         });
     }
 }
