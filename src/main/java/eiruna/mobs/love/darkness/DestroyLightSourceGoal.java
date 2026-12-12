@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class DestroyLightSourceGoal extends Goal {
+    private static final int MAX_SINGLE_SEARCH_RADIUS = 12;
     private final MobEntity mob;
     private BlockPos targetLightSource;
     private int breakProgress;
@@ -154,13 +155,15 @@ public class DestroyLightSourceGoal extends Goal {
     }
 
     private BlockPos findNearbyLightSource() {
-        BlockPos mobPos = mob.getBlockPos();
+        BlockPos searchPos = getNextSearchPos();
+
+        int singleSearchRadius = Math.min(MAX_SINGLE_SEARCH_RADIUS, config.LightSourceSearchRadius);
 
         for (BlockPos pos : BlockPos.iterateOutwards(
-                mobPos,
-                config.LightSourceSearchRadius,
-                config.LightSourceSearchRadiusVertical,
-                config.LightSourceSearchRadius
+                searchPos,
+                singleSearchRadius,
+                singleSearchRadius,
+                singleSearchRadius
         )) {
             if(isAllowedLightSource(pos) && !unreachableTargets.contains(pos)){
                 return pos.toImmutable();
@@ -168,6 +171,33 @@ public class DestroyLightSourceGoal extends Goal {
         }
 
         return null;
+    }
+
+    private BlockPos getNextSearchPos() {
+        BlockPos mobPos = mob.getBlockPos();
+
+        int maxSearchDistance = config.LightSourceSearchRadius;
+        if(maxSearchDistance <= MAX_SINGLE_SEARCH_RADIUS) {
+            return mobPos;
+        }
+
+        int maxValidDistanceAwayFromMob = config.LightSourceSearchRadius - MAX_SINGLE_SEARCH_RADIUS;
+
+        return mobPos.add(
+                randomizeDistance(maxValidDistanceAwayFromMob),
+                randomizeDistance(maxValidDistanceAwayFromMob),
+                randomizeDistance(maxValidDistanceAwayFromMob)
+        );
+    }
+
+    private int randomizeDistance(int maxValidDistance) {
+        var weightedRandomValue = Math.pow(Math.random(), 2.0);
+        var randomizedDistance = (int)Math.floor(weightedRandomValue * maxValidDistance);
+        var chanceToNegate = Math.random() >= 0.5;
+        if(chanceToNegate) {
+            return -randomizedDistance;
+        }
+        return randomizedDistance;
     }
 
     private boolean isAllowedLightSource(BlockPos pos){
