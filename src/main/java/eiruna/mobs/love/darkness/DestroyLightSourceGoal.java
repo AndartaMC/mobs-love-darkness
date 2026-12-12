@@ -97,6 +97,7 @@ public class DestroyLightSourceGoal extends Goal {
 
         if(!hasLineOfSight(targetLightSource)) {
             MobsLoveDarkness.LOGGER.debug("{} the light source at x={} y={} z={} was not in the mobs line of sight.", mobType, targetLightSource.getX(), targetLightSource.getY(), targetLightSource.getZ());
+            GlobalStatistics.cancelledBecauseOfLineOfSight();
             return false;
         }
 
@@ -107,7 +108,7 @@ public class DestroyLightSourceGoal extends Goal {
     public boolean shouldContinue() {
         boolean shouldContinue = isAllowedLightSource(targetLightSource);
         if (!shouldContinue && !completedSuccessfully) {
-            MobsLoveDarkness.LOGGER.info("{} Cancelled block targeting.", mobType);
+            MobsLoveDarkness.LOGGER.debug("{} Cancelled block targeting.", mobType);
         }
 
         return shouldContinue;
@@ -122,10 +123,11 @@ public class DestroyLightSourceGoal extends Goal {
         playTargetSelectedSound();
         addGlowingEffect();
 
-        MobsLoveDarkness.LOGGER.info("{} started targeting light source at {} {} {}",
+        MobsLoveDarkness.LOGGER.debug("{} started targeting light source at {} {} {}",
                 mobType,
                 targetLightSource.getX(), targetLightSource.getY(), targetLightSource.getZ()
         );
+        GlobalStatistics.startTargeting();
     }
 
     @Override
@@ -287,6 +289,7 @@ public class DestroyLightSourceGoal extends Goal {
             unreachableTargets.add(targetLightSource);
             resetFixation();
             completedSuccessfully = true;
+            GlobalStatistics.tookTooLong();
             return true;
         }
         return false;
@@ -353,13 +356,15 @@ public class DestroyLightSourceGoal extends Goal {
     private void destroyTarget(){
         BlockState state = world.getBlockState(targetLightSource);
         MobsLoveDarkness.LOGGER.debug("{} is breaking {}.", mobType, state.getBlock().getName());
+        GlobalStatistics.attemptingToBreak();
 
         fixationCooldown = config.LightFixationCooldownTicks;
 
         // Guard: block may have been broken by something else
         if (!isAllowedLightSource(targetLightSource)) {
-            MobsLoveDarkness.LOGGER.info("{} target light source no longer valid, breaking aborted, cooldown set to {}", mobType, fixationCooldown);
+            MobsLoveDarkness.LOGGER.debug("{} target light source no longer valid, breaking aborted, cooldown set to {}", mobType, fixationCooldown);
             resetFixation();
+            GlobalStatistics.cancelledBreaking();
             return;
         }
 
@@ -380,11 +385,13 @@ public class DestroyLightSourceGoal extends Goal {
             MobsLoveDarkness.LOGGER.debug("{} failed to break light source, likely protected. Blacklisting.", mobType);
             unreachableTargets.add(targetLightSource);
             resetFixation();
+            GlobalStatistics.unbreakableLightSourceEncountered();
             return;
         }
 
         completedSuccessfully = true;
-        MobsLoveDarkness.LOGGER.info("{} broke light source, cooldown set to {}", mobType, fixationCooldown);
+        MobsLoveDarkness.LOGGER.debug("{} broke light source, cooldown set to {}", mobType, fixationCooldown);
+        GlobalStatistics.lightSourceBroken();
     }
 
     private void playTargetBrokenSound(){
